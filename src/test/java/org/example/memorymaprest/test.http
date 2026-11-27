@@ -1,0 +1,209 @@
+### 1. Список людей: XML
+GET http://localhost:8080/api/persons
+Accept: application/xml
+
+### 2. Список людей: JSON
+GET http://localhost:8080/api/persons
+Accept: application/json
+
+### 3. Создать человека: вход XML, выход JSON
+POST http://localhost:8080/api/persons
+Content-Type: application/xml
+Accept: application/json
+
+<person>
+    <firstName>Анна</firstName>
+    <lastName>Орлова</lastName>
+    <birthDate>1950-01-01</birthDate>
+    <deathDate>2020-02-02</deathDate>
+    <description>Создана через XML</description>
+</person>
+
+> {% client.global.set("personId", response.body.id); %}
+
+### 4. Создать человека: вход JSON, выход XML
+POST http://localhost:8080/api/persons
+Content-Type: application/json
+Accept: application/xml
+
+{"firstName": "Пётр", "lastName": "Смирнов", "birthDate": "1960-05-05"}
+
+### 5. Один человек: XML
+GET http://localhost:8080/api/persons/{{personId}}
+Accept: application/xml
+
+### 6. Изменить человека: вход JSON, выход XML
+PUT http://localhost:8080/api/persons/{{personId}}
+Content-Type: application/json
+Accept: application/xml
+
+{"firstName": "Анна", "lastName": "Орлова-Иванова", "description": "Изменено через PUT"}
+
+### 7. Валидация: пустое имя
+POST http://localhost:8080/api/persons
+Content-Type: application/json
+Accept: application/json
+
+{"firstName": "", "lastName": ""}
+
+### 8. Создать место для этого человека: вход XML, выход JSON
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/xml
+Accept: application/json
+
+<burialLocation>
+    <latitude>53.19</latitude>
+    <longitude>50.10</longitude>
+    <exact>true</exact>
+    <description>Создано через XML</description>
+    <personIds>{{personId}}</personIds>
+</burialLocation>
+
+> {% client.global.set("locationId", response.body.id); %}
+
+###8.1 Создать место для нескольких людей: вход XML, выход JSON
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/xml
+Accept: application/json
+
+<burialLocation>
+    <latitude>53.19</latitude>
+    <longitude>50.10</longitude>
+    <exact>true</exact>
+    <description>Создано через XML</description>
+    <personIds>1</personIds>
+    <personIds>2</personIds>
+    <personIds>3</personIds>
+</burialLocation>
+
+> {% client.global.set("locationId", response.body.id); %}
+
+###8.2 Создать место для нескольких людей: вход JSON, выход XML
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/json
+Accept: application/xml
+
+{
+  "latitude": 53.19,
+  "longitude": 50.10,
+  "exact": true,
+  "description": "Создано через JSON",
+  "personIds": [7, 8, 10]
+}
+
+### 9. Место: XML
+GET http://localhost:8080/api/burial-locations/{{locationId}}
+Accept: application/xml
+
+### 10. Изменить место: вход JSON, выход XML
+PUT http://localhost:8080/api/burial-locations/{{locationId}}
+Content-Type: application/json
+Accept: application/xml
+
+{"latitude": 54.0, "longitude": 51.0, "exact": false, "description": "Изменено через PUT"}
+
+### 11. Список мест: JSON
+GET http://localhost:8080/api/burial-locations
+Accept: application/json
+
+### 12. Удалить место, ожидаем 204
+DELETE http://localhost:8080/api/burial-locations/{{locationId}}
+
+### 13. Удалить человека, ожидаем 204
+DELETE http://localhost:8080/api/persons/{{personId}}
+
+### 14. Удалённый человек: что вернётся
+GET http://localhost:8080/api/persons/{{personId}}
+Accept: application/json
+
+### 15. Неподдерживаемый формат, ожидаем 406
+GET http://localhost:8080/api/persons
+Accept: text/html
+
+### 16. Создать место без привязанных людей
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/json
+Accept: application/json
+
+{
+  "latitude": 53.19,
+  "longitude": 50.10,
+  "exact": false,
+  "description": "Место без привязанных людей",
+  "personIds": []
+}
+
+> {% client.global.set("emptyLocationId", response.body.id); %}
+
+### 17. Повторно привязать человека к другому месту: ожидаем 409
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/json
+Accept: application/json
+
+{
+  "latitude": 54.0,
+  "longitude": 51.0,
+  "exact": true,
+  "description": "Попытка повторной привязки",
+  "personIds": [{{personId}}]
+}
+
+### 18. Изменить список людей у места
+PUT http://localhost:8080/api/burial-locations/22
+Content-Type: application/json
+Accept: application/json
+
+{
+  "latitude": 54.0,
+  "longitude": 51.0,
+  "exact": true,
+  "description": "Обновлённый список людей",
+  "personIds": [6, 7, 8]
+}
+
+### 19. Отвязать всех людей через PUT
+PUT http://localhost:8080/api/burial-locations/{{locationId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "latitude": 54.0,
+  "longitude": 51.0,
+  "exact": false,
+  "description": "Все люди отвязаны",
+  "personIds": []
+}
+
+### 20. Создать отдельного человека для проверки удаления
+POST http://localhost:8080/api/persons
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstName": "Тестовый",
+  "lastName": "Удаляемый"
+}
+
+> {% client.global.set("deletePersonId", response.body.id); %}
+
+### 20.1 Создать место для тестового человека
+POST http://localhost:8080/api/burial-locations
+Content-Type: application/json
+Accept: application/json
+
+{
+  "latitude": 53.19,
+  "longitude": 50.10,
+  "exact": true,
+  "description": "Проверка удаления привязанного человека",
+  "personIds": [{{deletePersonId}}]
+}
+
+> {% client.global.set("deletePersonLocationId", response.body.id); %}
+
+### 20.2 Удалить привязанного человека: ожидаем 204
+DELETE http://localhost:8080/api/persons/{{deletePersonId}}
+
+### 20.3 Проверить, что место осталось: ожидаем 200
+GET http://localhost:8080/api/burial-locations/{{deletePersonLocationId}}
+Accept: application/json
